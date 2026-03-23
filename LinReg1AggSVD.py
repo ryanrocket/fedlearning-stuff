@@ -72,12 +72,41 @@ for user, indices in user_data_indices.items():
     slope = model.coef_         # model vector (slope)
     offset = model.intercept_   # model offset/intercept
 
-    ue_model_params[user] = {"slope": slope, "offset": offset, "mse": mse}
+    # SVD of UE weight vector (as matrix)
+    W = slope.reshape(-1, 1)  # shape (n_features, 1)
+    U, S, Vt = np.linalg.svd(W, full_matrices=False)
+    k = len(S)
 
-    # Export model vectors to disk (optional)
-    # np.savez(f"ue_{user}_model.npz", slope=slope, offset=offset)
+    # choose reduced ranks
+    k2 = min(k - 1, k) if k > 1 else 1
+    k1 = max(1, k2 - 1)
 
-    print(f"User {user}: Mean Squared Error = {mse:.4f}, slope shape = {slope.shape}, offset = {offset:.4f}")
+    if k > 1:
+        fine_W = (U[:, :k2] * S[:k2]) @ Vt[:k2, :]
+        coarse_W = (U[:, :k1] * S[:k1]) @ Vt[:k1, :]
+    else:
+        fine_W = W.copy()
+        coarse_W = W.copy()
+
+    fine_slope = fine_W.flatten()
+    coarse_slope = coarse_W.flatten()
+
+    ue_model_params[user] = {
+        "slope": slope,
+        "offset": offset,
+        "mse": mse,
+        "svd_k": k,
+        "svd_k2": k2,
+        "svd_k1": k1,
+        "fine_slope": fine_slope,
+        "coarse_slope": coarse_slope,
+    }
+
+    print(
+        f"User {user}: MSE={mse:.4f}, k={k}, k2={k2}, k1={k1}, "
+        f"slope_shape={slope.shape}, fine_slope_norm={np.linalg.norm(fine_slope):.4f}, "
+        f"coarse_slope_norm={np.linalg.norm(coarse_slope):.4f}"
+    )
 
 # 2 edge nodes (base stations) aggregate the model vectors from their associated UEs
 print("\n===== Edge Node Aggregation =====")
