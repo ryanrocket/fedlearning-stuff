@@ -98,12 +98,12 @@ def aggregate_models(users):
     aggregated_slope /= total_samples
     aggregated_offset /= total_samples
 
-    return aggregated_slope, aggregated_offset
+    return aggregated_slope, aggregated_offset, total_samples
 # Aggregate models for Edge Node 1
-edge_node_1_slope, edge_node_1_offset = aggregate_models(edge_node_1_users)
+edge_node_1_slope, edge_node_1_offset, edge_node_1_samples = aggregate_models(edge_node_1_users)
 print(f"Edge Node 1: Aggregated slope shape = {edge_node_1_slope.shape}, Aggregated offset = {edge_node_1_offset:.4f}")
 # Aggregate models for Edge Node 2
-edge_node_2_slope, edge_node_2_offset = aggregate_models(edge_node_2_users)
+edge_node_2_slope, edge_node_2_offset, edge_node_2_samples = aggregate_models(edge_node_2_users)
 print(f"Edge Node 2: Aggregated slope shape = {edge_node_2_slope.shape}, Aggregated offset = {edge_node_2_offset:.4f}")
 
 # Cloud server aggregates the model vectors from the edge nodes to create a global model
@@ -112,21 +112,8 @@ def aggregate_edge_node_models(edge_node_models):
     aggregated_slope = np.zeros_like(edge_node_models[0][0])
     aggregated_offset = 0.0
     total_samples = 0
-
-    for slope, offset in edge_node_models:
-        def aggregate_edge_node_models(edge_node_models):
-            aggregated_slope = np.zeros_like(edge_node_models[0][0])
-            aggregated_offset = 0.0
-            total_samples = 0
-
-            for slope, offset, num_samples in edge_node_models:
-                total_samples += num_samples
-                aggregated_slope += slope * num_samples
-                aggregated_offset += offset * num_samples
-
-            aggregated_slope /= total_samples
-            aggregated_offset /= total_samples
-            return aggregated_slope, aggregated_offset
+    
+    for slope, offset, num_samples in edge_node_models:
         total_samples += num_samples
         aggregated_slope += slope * num_samples
         aggregated_offset += offset * num_samples
@@ -137,7 +124,7 @@ def aggregate_edge_node_models(edge_node_models):
 
     return aggregated_slope, aggregated_offset
 # Aggregate models from edge nodes
-edge_node_models = [(edge_node_1_slope, edge_node_1_offset), (edge_node_2_slope, edge_node_2_offset)]
+edge_node_models = [(edge_node_1_slope, edge_node_1_offset, edge_node_1_samples), (edge_node_2_slope, edge_node_2_offset, edge_node_2_samples)]
 global_slope, global_offset = aggregate_edge_node_models(edge_node_models)
 print(f"Cloud Server: Global slope shape = {global_slope.shape}, Global offset = {global_offset:.4f}")
 
